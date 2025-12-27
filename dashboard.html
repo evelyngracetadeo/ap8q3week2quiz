@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AP8 Dashboard</title>
+  <style>
+  body{
+    margin:0;
+    font-family:"Segoe UI", Inter, Arial;
+    background:#f3f4f6;
+    color:#1f2937;
+  }
+
+  /* HEADER – DASHBOARD MODE */
+  header{
+    background:linear-gradient(135deg,#1e3a8a,#1e40af);
+    padding:28px 16px;
+    text-align:center;
+    border-bottom:3px solid #facc15;
+    box-shadow:0 4px 14px rgba(0,0,0,.25);
+    position:relative;
+    color:white;
+  }
+  header h1{
+    margin:0;
+    font-size:26px;
+    font-weight:800;
+    letter-spacing:.4px;
+  }
+  header p{
+    margin:6px 0 0;
+    font-size:14px;
+    opacity:.9;
+  }
+
+  /* BACK BUTTON – NAV CONTROL */
+  .back-btn{
+    position:absolute;
+    top:16px;
+    left:18px;
+    background:#facc15;
+    color:#1f2937;
+    padding:8px 14px;
+    border-radius:8px;
+    font-size:13px;
+    font-weight:700;
+    text-decoration:none;
+    transition:.2s;
+  }
+  .back-btn:hover{
+    background:#eab308;
+  }
+
+  .container{
+    max-width:900px;
+    margin:0 auto;
+    padding:20px 16px;
+  }
+
+  /* STATUS BOX – SYSTEM PANEL */
+  .status-box{
+    padding:14px 16px;
+    background:#ffffff;
+    border-radius:14px;
+    box-shadow:0 3px 10px rgba(0,0,0,.1);
+    margin-bottom:22px;
+    border-left:6px solid #1e40af;
+    font-size:14px;
+    font-weight:600;
+  }
+
+  /* MODULE CARD – MONITORING VIEW */
+  .module-card{
+    padding:20px;
+    margin-bottom:18px;
+    border-radius:16px;
+    background:#ffffff;
+    box-shadow:0 4px 14px rgba(0,0,0,.1);
+    border-left:6px solid #64748b;
+  }
+
+  /* LABEL – QUIZ TYPE */
+  .label{
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:12px;
+    display:inline-block;
+    font-weight:700;
+    margin-bottom:10px;
+    color:#1e3a8a;
+    background:#e0e7ff;
+  }
+
+  .module-card h2{
+    margin:0;
+    font-size:18px;
+    font-weight:700;
+    color:#1e3a8a;
+  }
+
+  .meta{
+    font-size:13px;
+    color:#475569;
+    margin-top:6px;
+  }
+
+  /* BADGES – STATUS */
+  .badge{
+    margin-top:12px;
+    display:inline-block;
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+    color:white;
+  }
+  .done{ background:#16a34a; }
+  .todo{ background:#94a3b8; }
+
+  .score-bad{
+    color:#b91c1c;
+    font-weight:800;
+    margin-left:6px;
+  }
+
+  footer{
+    text-align:center;
+    font-size:13px;
+    color:#6b7280;
+    margin:32px 0 18px;
+  }
+</style>
+</head>
+
+<body>
+
+<header>
+  <a class="back-btn" href="index.html">← Back</a>
+  <h1>Progress Dashboard</h1>
+  <p>AP8 • Quarter 3 • Week 2</p>
+</header>
+
+<main class="container">
+
+  <div class="status-box">
+    <strong>Status:</strong> <span id="net"></span> • <span id="pwa"></span>
+  </div>
+
+  <div id="modules"></div>
+
+</main>
+
+<footer>
+  Progress saved offline on this device only.
+</footer>
+
+<script>
+  const ids = ['s1','s2','s3','s4'];
+
+  const names = {
+    s1:'AP8 Q3 Week 2-1 Treaty of Versailles',
+    s2:'AP8 Q3 Week 2-2 League of Nations',
+    s3:'AP8 Q3 Week 2-3 Spanish Flu',
+    s4:'AP8 Q3 Week 2-4 Great Depression',
+   
+  };
+
+  function moduleRow(id){
+    const done = localStorage.getItem('done_'+id)==='1';
+    const switches = Number(localStorage.getItem('switch_'+id)||0);
+    const time = Number(localStorage.getItem('time_'+id)||0);
+    const score = Number(localStorage.getItem('score_'+id)||0);
+    const max = Number(localStorage.getItem('scoreMax_'+id)||0);
+
+    /* ========= AUTO MARK AS DONE IF SCORE ≥ 75% ========= */
+    if (max > 0) {
+      const passingScore = Math.ceil(max * 0.75);
+      if (score >= passingScore) {
+        localStorage.setItem('done_'+id, "1");
+      }
+    }
+    /* ==================================================== */
+
+    const mins = Math.floor(time/60);
+    const secs = String(time%60).padStart(2,'0');
+
+    const warn = (!done && max>0 && score < 10)
+      ? `<span class='score-bad'>— score ${score}/${max}</span>`
+      : '';
+
+    const card = document.createElement('div');
+    card.className = 'module-card';
+
+    card.innerHTML = `
+      <span class="label">INTERACTIVE QUIZ</span>
+      <h2>${names[id]}</h2>
+      <div class="meta">
+        Tab switches: ${switches} • Time on task: ${mins}:${secs} • Score: ${score||0}/${max||0}
+      </div>
+      <span class="badge ${done?'done':'todo'}">${done?'Completed':'Not Completed'}${warn}</span>
+    `;
+
+    return card;
+  }
+
+  function mount(){
+    const container = document.getElementById('modules');
+    ids.forEach(id => container.appendChild(moduleRow(id)));
+
+    document.getElementById('net').textContent = navigator.onLine ? 'Online' : 'Offline';
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                         window.navigator.standalone;
+    document.getElementById('pwa').textContent = isStandalone ? 'App Mode' : 'Browser Mode';
+  }
+
+  mount();
+</script>
+
+</body>
+</html>
